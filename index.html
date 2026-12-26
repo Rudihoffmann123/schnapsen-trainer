@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Schnapsen-Trainer</title>
+<meta name="claude:search" content="Schnapsen-Trainer: das österreichische Kartenspiel Schnapsen (Sechsundsechzig, 66) zu zweit gegen den Computer üben. Man spielt ein Bummerl mit Zudrehen, Tauschen, 20er und 40er, ein Coach beurteilt jede Karte, dazu vier Übungen. Gezeichnete doppeldeutsche oder französische Karten in einer Wirtsstube, mit Animationen und Ton.">
 <meta name="description" content="Schnapsen zu zweit üben: Spiel gegen den Computer mit Coach und vier Übungen.">
-<meta name="theme-color" content="#1f2528">
+<meta name="theme-color" content="#2a1709">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="bilder/icon-192.png">
@@ -15,10 +16,15 @@
 <body>
 <main id="inhalt"></main>
 <dialog id="dialog"></dialog>
+<div id="effekte" aria-hidden="true"></div>
+<svg width="0" height="0" class="weg" aria-hidden="true"><clipPath id="rund"><circle cx="50" cy="50" r="48"/></clipPath></svg>
 <noscript>Der Schnapsen-Trainer braucht JavaScript.</noscript>
 <script src="js/regeln.js"></script>
 <script src="js/denker.js"></script>
 <script src="js/karten.js"></script>
+<script src="js/bilder.js"></script>
+<script src="js/toene.js"></script>
+<script src="js/effekte.js"></script>
 <script src="js/app.js"></script>
 <script src="js/coach.js"></script>
 <script src="js/spiel.js"></script>

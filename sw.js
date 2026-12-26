@@ -1,9 +1,10 @@
 /* Legt alle Dateien am Handy ab, damit der Trainer ohne Internet läuft.
    VERSION setzt "node test/pwa-test.js --setzen", sobald sich eine Datei geändert hat. */
-const VERSION = 'bddef864b6';
+const VERSION = '84c9d77559';
 const DATEIEN = [
   './', 'index.html', 'manifest.webmanifest', 'css/stil.css',
-  'js/regeln.js', 'js/denker.js', 'js/karten.js', 'js/app.js', 'js/coach.js', 'js/spiel.js', 'js/uebungen.js',
+  'js/regeln.js', 'js/denker.js', 'js/karten.js', 'js/bilder.js', 'js/toene.js', 'js/effekte.js', 'js/app.js', 'js/coach.js', 'js/spiel.js', 'js/uebungen.js',
+  'schrift/grenze-gotisch.woff2', 'schrift/grenze.woff2', 'schrift/alegreya-sans.woff2', 'schrift/alegreya-sans-fett.woff2',
   'bilder/icon-180.png', 'bilder/icon-192.png', 'bilder/icon-512.png', 'bilder/icon-maskable-512.png',
 ];
 const LAGER = 'schnapsen-' + VERSION;

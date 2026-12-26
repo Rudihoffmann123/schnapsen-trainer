@@ -1,5 +1,5 @@
 /* Schnapsen-Regeln (zu zweit, 20 Karten, weiche Talonsperre). Reine Logik ohne Oberfläche.
-   Karte = Farbe * 5 + Rang. Rang: 0 Unter, 1 Ober, 2 König, 3 Zehner, 4 Ass.
+   Karte = Farbe * 5 + Rang. Rang: 0 Bub, 1 Dame, 2 König, 3 Zehner, 4 Ass.
    Hände sind Bitmasken: Bit k gesetzt = Karte k in der Hand. */
 const R = (() => {
   const WERT = [2, 3, 4, 10, 11];

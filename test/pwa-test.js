@@ -10,11 +10,12 @@ let sw = lesen('sw.js').toString();
 const dateien = [...sw.match(/DATEIEN = \[([\s\S]*?)\]/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]).filter(d => d !== './');
 const html = lesen('index.html').toString();
 const manifest = JSON.parse(lesen('manifest.webmanifest'));
-const gebraucht = [...[...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m => m[1]), ...manifest.icons.map(i => i.src)];
+const css = lesen('css/stil.css').toString();
+const gebraucht = [...[...css.matchAll(/url\("\.\.\/([^"]+)"\)/g)].map(m => m[1]), ...[...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m => m[1]), ...manifest.icons.map(i => i.src)];
 gebraucht.forEach(d => assert.ok(dateien.includes(d), `${d} fehlt in sw.js`));
 
 const summe = crypto.createHash('sha256');
-dateien.forEach(d => summe.update(d).update(/\.png$/.test(d) ? lesen(d) : lesen(d).toString().replace(/\r\n/g, '\n')));
+dateien.forEach(d => summe.update(d).update(/\.(png|woff2)$/.test(d) ? lesen(d) : lesen(d).toString().replace(/\r\n/g, '\n')));
 const version = summe.digest('hex').slice(0, 10);
 if (process.argv.includes('--setzen')) {
   sw = sw.replace(/const VERSION = '[^']*'/, `const VERSION = '${version}'`);

@@ -13,6 +13,8 @@ const Uebungen = (() => {
   function aufloesen(feld, id, richtig, text, nochmal) {
     const u = App.ergebnisMerken(id, richtig);
     const box = feld.querySelector('.antworten');
+    App.ton(richtig ? 'richtig' : 'falsch', { stufe: u.serie - 1 });
+    if (richtig) FX.funken(box); else FX.ruck(box);
     box.innerHTML = `<div class="urteil ${richtig ? 'gut' : 'schlecht'}"><b>${richtig ? 'Richtig.' : 'Leider nein.'}</b> ${text}</div>
       <p class="leise">${u.richtig} von ${u.gesamt} richtig, ${u.serie} in Folge.</p><button class="knopf haupt">Nächste Aufgabe</button>`;
     box.querySelector('button').onclick = nochmal;
@@ -23,6 +25,7 @@ const Uebungen = (() => {
   function sticheZeigen(feld, titel, z, fragen) {
     let i = 0;
     const zeigen = () => {
+      App.ton('karte');
       if (i === z.verlauf.length) return fragen();
       const s = z.verlauf[i++];
       const wer = p => (p === 0 ? 'Du' : 'Gegner');
@@ -30,7 +33,7 @@ const Uebungen = (() => {
         <div class="stichpaar"><figure>${K.bild(s.erste)}<figcaption>${wer(s.von)}</figcaption></figure>
         <figure>${K.bild(s.zweite)}<figcaption>${wer(1 - s.von)}</figcaption></figure></div>
         <p class="ansagezeile">${s.ansage ? `${s.von === 0 ? 'Du sagst' : 'Der Gegner sagt'} ${s.ansage} an.` : ''}</p>
-        <p class="gewinner">${s.gewinner === 0 ? 'Dein Stich' : 'Stich für den Gegner'}</p>
+        <p class="gewinner ${s.gewinner === 0 ? 'mein' : 'sein'}">${s.gewinner === 0 ? 'Dein Stich' : 'Stich für den Gegner'}</p>
         <button class="knopf haupt">${i === z.verlauf.length ? 'Zur Frage' : 'Nächster Stich'}</button>`);
       feld.querySelector('.uebung .knopf').onclick = zeigen;
     };
@@ -88,7 +91,7 @@ const Uebungen = (() => {
         <h3>Deine Karten jetzt</h3>${hand(z)}${z.talon.length ? `<h3>Offene Trumpfkarte</h3>${karten([z.offen])}` : ''}`);
       const knoepfe = feld.querySelectorAll('[data-k]');
       knoepfe.forEach(b => {
-        b.onclick = () => { wahl ^= 1 << b.dataset.k; b.setAttribute('aria-pressed', String(!!(wahl >> b.dataset.k & 1))); };
+        b.onclick = () => { App.ton('klick'); wahl ^= 1 << b.dataset.k; b.setAttribute('aria-pressed', String(!!(wahl >> b.dataset.k & 1))); };
       });
       feld.querySelector('.antworten .knopf').onclick = () => {
         knoepfe.forEach(b => { b.disabled = true; });

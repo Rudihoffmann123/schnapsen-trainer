@@ -63,7 +63,7 @@ const D = (() => {
 
   /* ---- Faustregeln: spielen die Partien in der Vorschau weiter und steuern den leichteren Gegner ---- */
 
-  // Kann aus diesem König oder Ober noch ein Zwanziger werden?
+  // Kann aus diesem König oder dieser Dame noch ein Zwanziger werden?
   function paarMoeglich(z, p, k) {
     const r = rang(k);
     if (r !== 1 && r !== 2) return false;

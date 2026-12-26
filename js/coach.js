@@ -9,7 +9,7 @@ const Coach = (() => {
     const mein = zuege.find(b => b.k === gespielt.k && b.zu === gespielt.zu);
     const a = D.abstand(best, mein);
     if (R.kannTauschen(z)) {
-      return { art: 'mittel', text: `Du hättest den ${K.name(z.trumpf * 5)} gegen ${K.name(z.offen)} tauschen können. Das zahlt sich fast immer aus.` };
+      return { art: 'mittel', text: `Du hättest den ${K.name(z.trumpf * 5)}en gegen ${K.name(z.offen)} tauschen können. Das zahlt sich fast immer aus.` };
     }
     if (!a.sicher || a.punkte < 0.15) return { art: 'gut', text: 'Gut gespielt.' };
     const besser = `Besser: ${zugName(best, mein)}. `, warum = grund(z, mein, best), zahlen = vergleich(z, mein, best);
@@ -66,7 +66,7 @@ const Coach = (() => {
       : 'Die Zahl zeigt, wie oft du mit dieser Karte gewinnst. Gereiht ist nach Punkten im Schnitt.';
     const verloren = zuege.every(b => b.sieg < 0.03) ? '<p><b>Das Spiel ist kaum mehr zu gewinnen.</b> Jetzt geht es darum, möglichst wenig Punkte zu verlieren.</p>' : '';
     return `<h2>${best.zu ? 'Zudrehen und ' : ''}${K.name(best.k)} ${z.tisch < 0 ? 'ausspielen' : 'zugeben'}</h2>
-      ${R.kannTauschen(z) ? `<p><b>Zuerst den ${K.name(z.trumpf * 5)} tauschen.</b></p>` : ''}
+      ${R.kannTauschen(z) ? `<p><b>Zuerst den ${K.name(z.trumpf * 5)}en tauschen.</b></p>` : ''}
       ${verloren}<p class="leise">${satz}</p><ul class="tippliste">${zeilen}</ul>`;
   }
 

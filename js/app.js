@@ -2,7 +2,7 @@
 const App = (() => {
   const SCHLUESSEL = 'schnapsen-trainer';
   const VORGABE = {
-    einst: { blatt: 'deutsch', gegner: 'mittel', augen: 'zeigen', coach: 'an' },
+    einst: { blatt: 'deutsch', gegner: 'mittel', augen: 'zeigen', coach: 'an', ton: 'an' },
     stat: { spiele: 0, siege: 0, bummerl: [0, 0], zuege: 0, gute: 0, uebung: {} },
     partie: null,
   };
@@ -36,6 +36,7 @@ const App = (() => {
   // Die Ansicht steht in der Adresse, damit die Zurück-Taste am Handy funktioniert.
   function zeigen() {
     Spiel.anhalten();
+    FX.leeren();
     dialogZu();
     const ziel = location.hash.slice(1);
     const ansicht = Object.hasOwn(ANSICHTEN, ziel) ? ziel : 'start';
@@ -44,6 +45,8 @@ const App = (() => {
     ANSICHTEN[ansicht]();
     window.scrollTo(0, 0);
   }
+
+  const ton = (name, optionen) => { if (daten.einst.ton === 'an') TON.spiel(name, optionen); };
 
   const kopf = titel => `<header class="kopf"><a class="zurueck" href="#start" aria-label="Zurück zur Startseite">‹</a><h1>${titel}</h1></header>`;
 
@@ -54,29 +57,29 @@ const App = (() => {
 
   function start() {
     const p = daten.partie, s = daten.stat;
-    const zeile = (ziel, titel, text) =>
-      `<a class="zeile" href="#${ziel}"><span><b>${titel}</b><small>${text}</small></span><i aria-hidden="true">›</i></a>`;
+    const zeile = (ziel, titel, text, bilder = []) =>
+      `<a class="zeile" href="#${ziel}">${bilder.length ? `<span class="faecher">${bilder.map(b => `<span>${b}</span>`).join('')}</span>` : ''}<span class="zeilentext"><b>${titel}</b><small>${text}</small></span><i aria-hidden="true">›</i></a>`;
     const handy = installieren
       ? '<button class="knopf" id="installieren">Aufs Handy legen</button>'
       : (/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone
         ? '<p class="leise">Aufs Handy legen: in Safari auf „Teilen“ tippen, dann „Zum Home-Bildschirm“.</p>' : '');
     inhalt.innerHTML = `
-      <div class="titelbild" aria-hidden="true">${[0, 1, 2, 3, 4].map(k => `<span>${K.bild(k)}</span>`).join('')}</div>
+      <div class="titelbild">${Bilder.stube(p ? p.stand : [7, 7])}<div class="blatt" aria-hidden="true">${[4, 17, 6, 13, 10].map(k => `<span>${K.bild(k)}</span>`).join('')}</div></div>
       <h1 class="marke">Schnapsen</h1>
       <a class="knopf haupt" href="#spiel">${p ? 'Weiterspielen' : 'Spielen'}</a>
-      <p class="unterzeile">${p ? `Es steht ${p.stand[0]} : ${p.stand[1]}.` : 'Ein Bummerl gegen den Computer.'}
+      <p class="unterzeile">${p ? `Es steht ${p.stand[0]} : ${p.stand[1]}.` : `Ein Bummerl gegen ${{ leicht: 'den Lehrbuben', mittel: 'den Stammgast', stark: 'die Wirtin' }[daten.einst.gegner]}.`}
         ${s.spiele ? `${s.siege} von ${s.spiele} Spielen gewonnen, Bummerl ${s.bummerl[0]} : ${s.bummerl[1]}.` : ''}
         ${s.zuege ? `${Math.round(100 * s.gute / s.zuege)} % gute Züge.` : ''}</p>
       <h2>Üben</h2>
       <nav class="liste">
-        ${zeile('zaehlen', 'Augen mitzählen', quote('zaehlen'))}
-        ${zeile('merken', 'Was ist noch draußen?', quote('merken'))}
-        ${zeile('zudrehen', 'Zudrehen oder nicht?', quote('zudrehen'))}
-        ${zeile('endspiel', 'Endspiel gewinnen', quote('endspiel'))}
+        ${zeile('zaehlen', 'Augen mitzählen', quote('zaehlen'), [K.bild(3), K.bild(9)])}
+        ${zeile('merken', 'Was ist noch draußen?', quote('merken'), [K.ruecken(), K.bild(16)])}
+        ${zeile('zudrehen', 'Zudrehen oder nicht?', quote('zudrehen'), [K.bild(14), K.ruecken()])}
+        ${zeile('endspiel', 'Endspiel gewinnen', quote('endspiel'), [K.bild(2), K.bild(1)])}
       </nav>
       <nav class="liste">
         ${zeile('regeln', 'Regeln und Tipps', 'zum Nachlesen')}
-        ${zeile('einstellungen', 'Einstellungen', 'Karten, Gegner, Coach')}
+        ${zeile('einstellungen', 'Einstellungen', 'Karten, Gegner, Coach, Ton')}
       </nav>${handy}`;
     const knopf = document.getElementById('installieren');
     if (knopf) knopf.onclick = async () => { installieren.prompt(); await installieren.userChoice; installieren = null; zeigen(); };
@@ -84,11 +87,12 @@ const App = (() => {
 
   function einstellungen() {
     const FELDER = [
-      ['blatt', 'Karten', [['deutsch', 'Doppeldeutsch'], ['franz', 'Französisch']], ''],
-      ['gegner', 'Gegner', [['leicht', 'Leicht'], ['mittel', 'Mittel'], ['stark', 'Stark']], ''],
+      ['blatt', 'Karten', [['deutsch', `${K.bildAus('deutsch', 6)}Doppeldeutsch`], ['franz', `${K.bildAus('franz', 6)}Französisch`]], ''],
+      ['gegner', 'Gegner', [['leicht', 'Leicht'], ['mittel', 'Mittel'], ['stark', 'Stark']].map(([w, t]) => [w, `${Bilder.gegner(w)}${Bilder.GEGNER[w].name}<small>${t}</small>`]), ''],
       ['augen', 'Augen', [['zeigen', 'Anzeigen'], ['selbst', 'Selber zählen']],
         'Bei „Selber zählen“ siehst du keine Augen und musst selbst ausmelden. Wer falsch ausmeldet, verliert.'],
       ['coach', 'Coach', [['an', 'Sagt was'], ['aus', 'Ist still']], 'Der Coach sagt dir nach jeder Karte, ob es eine bessere gegeben hätte.'],
+      ['ton', 'Ton', [['an', 'An'], ['aus', 'Aus']], ''],
     ];
     inhalt.innerHTML = kopf('Einstellungen') + FELDER.map(([id, titel, werte, text]) => `
       <fieldset class="wahl"><legend>${titel}</legend><div>
@@ -99,6 +103,7 @@ const App = (() => {
       daten.einst[e.target.name] = e.target.value;
       K.waehle(daten.einst.blatt);
       speichern();
+      ton('klick');
     };
   }
 
@@ -115,7 +120,7 @@ const App = (() => {
       <h2>Ansagen</h2>
       <p>König und ${o} der gleichen Farbe sind 20 Augen, in Trumpf 40. Das geht nur, wenn du ausspielst, und eine der beiden Karten musst du ausspielen. Die Augen zählen erst, wenn du einen Stich hast. Die App sagt für dich an.</p>
       <h2>Tauschen</h2>
-      <p>Mit dem Trumpf-${u} holst du dir die offene Trumpfkarte, wenn du am Ausspielen bist und der Talon noch offen ist.</p>
+      <p>Mit dem Trumpf-${u}en holst du dir die offene Trumpfkarte, wenn du am Ausspielen bist und der Talon noch offen ist.</p>
       <h2>Zudrehen</h2>
       <p>Wer ausspielt, kann den Talon zudrehen. Dann zieht keiner mehr nach und es gilt Farb- und Stichzwang. Wer zudreht, muss 66 erreichen. Liegen nur mehr zwei Karten, geht es nicht mehr.</p>
       <h2>Punkte</h2>
@@ -163,8 +168,9 @@ const App = (() => {
   window.addEventListener('DOMContentLoaded', () => {
     K.waehle(daten.einst.blatt);
     zeigen();
-    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
+    // Auf der Artifact-Seite sind Service Worker gesperrt, dort läuft der Trainer nur online.
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
   });
 
-  return { daten, speichern, kopf, dialogAuf, dialogZu, ergebnisMerken };
+  return { daten, speichern, ton, kopf, dialogAuf, dialogZu, ergebnisMerken };
 })();
