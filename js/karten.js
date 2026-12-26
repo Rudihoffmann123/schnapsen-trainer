@@ -143,11 +143,37 @@ const K = (() => {
 
   const alsBild = (schluessel, bauen) => (fertig[schluessel] ||= 'data:image/svg+xml,' + encodeURIComponent(bauen()));
 
+  // Wandelt alle Karten in fertige Pixelbilder um. Die Zeichnungen jedes Mal neu zu malen, bremst Handys.
+  const vorrat = []; // hält die Bilder im Speicher, sonst blitzt eine Karte beim ersten Auftauchen
+  async function vorzeichnen() {
+    const ziel = fertig, namen = [...Array(20).keys(), 'r'];
+    const quellen = namen.map(n => alsBild(n, n === 'r' ? rueckenSvg : () => svg(n)));
+    vorrat.length = 0;
+    for (const [i, n] of namen.entries()) {
+      try {
+        const gemalt = await geladen(quellen[i]);
+        const flaeche = document.createElement('canvas');
+        flaeche.width = 300;
+        flaeche.height = 468;
+        flaeche.getContext('2d').drawImage(gemalt, 0, 0, 300, 468);
+        const adresse = URL.createObjectURL(await new Promise(ok => flaeche.toBlob(ok, 'image/webp', 0.92)));
+        vorrat.push(await geladen(adresse));
+        ziel[n] = adresse;
+      } catch { return; /* dann bleiben die Zeichnungen */ }
+    }
+  }
+  async function geladen(adresse) {
+    const b = new Image();
+    b.src = adresse;
+    await b.decode();
+    return b;
+  }
+
   const name = k => `${blatt.farben[R.farbe(k)]}-${RAENGE[R.rang(k)]}`;
   const farbName = f => blatt.farben[f];
   const rangName = r => RAENGE[r];
-  const bild = k => `<img class="kartenbild" draggable="false" src="${alsBild(k, () => svg(k))}" alt="${name(k)}">`;
-  const ruecken = () => `<img class="kartenbild" draggable="false" src="${alsBild('r', rueckenSvg)}" alt="verdeckte Karte">`;
+  const bild = k => `<img class="kartenbild" decoding="sync" draggable="false" src="${alsBild(k, () => svg(k))}" alt="${name(k)}">`;
+  const ruecken = () => `<img class="kartenbild" decoding="sync" draggable="false" src="${alsBild('r', rueckenSvg)}" alt="verdeckte Karte">`;
   // Ein Bild aus einem bestimmten Blatt, für die Auswahl in den Einstellungen
   function bildAus(welches, k) {
     const jetzt = blatt, gemerkt = fertig;
@@ -164,5 +190,5 @@ const K = (() => {
   const sortiert = (maske, trumpf) => R.liste(maske).sort((a, b) =>
     (R.farbe(a) === trumpf) - (R.farbe(b) === trumpf) || R.farbe(a) - R.farbe(b) || b - a);
 
-  return { waehle, bild, bildAus, ruecken, farbBild, alleZeichen, name, farbName, rangName, sortiert };
+  return { waehle, vorzeichnen, bild, bildAus, ruecken, farbBild, alleZeichen, name, farbName, rangName, sortiert };
 })();

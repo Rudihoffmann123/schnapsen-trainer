@@ -15,7 +15,7 @@
 html, body { height: 100%; }
 html { font-size: 18px; font-variant-numeric: lining-nums; -webkit-text-size-adjust: 100%; }
 body { margin: 0; color: var(--creme); font: 500 1rem/1.4 "Alegreya Sans", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; overflow-x: clip;
-  background: var(--holz) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='m' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.22 .008' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .12 0 0 0 0 .05 0 0 0 0 .01 0 0 0 1.5 -.55'/%3E%3C/filter%3E%3Crect width='420' height='420' filter='url(%23m)'/%3E%3Cpath d='M1 0V420M106 0V420M211 0V420M316 0V420' stroke='%23210f04' stroke-width='3'/%3E%3Cpath d='M3.500 0V420M108.500 0V420M213.500 0V420M318.500 0V420' stroke='%237a4726'/%3E%3C/svg%3E"); }
+  background: var(--holz) url("../bilder/holz.webp") 0 0 / 420px 420px; }
 main { max-width: 560px; margin: 0 auto; padding: calc(10px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom)); }
 h1, h2, h3 { font-family: "Grenze", Georgia, serif; font-weight: 700; line-height: 1.1; margin: 0; text-wrap: balance; }
 h2 { font-size: 1.55rem; margin: 1.3rem 0 .5rem; }
@@ -30,15 +30,13 @@ button { font: inherit; color: inherit; }
 .kartenbild { display: block; width: 100%; height: auto; border-radius: 8% / 5.1%; box-shadow: 0 1px 1px #0005, 0 3px 7px #0006; user-select: none; -webkit-user-select: none; }
 .farbbild { width: 1.35em; height: 1.35em; vertical-align: -.32em; background: #fffaf0; border-radius: 50%; padding: 3px; }
 .gesicht { display: block; width: 100%; }
-.augen { animation: blinzeln 4.6s infinite; transform-origin: 50px 48px; }
-@keyframes blinzeln { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(.1); } }
 
 .knopf { display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 6px 16px; width: 100%; cursor: pointer; text-align: center; text-decoration: none;
   font: 700 1.2rem/1.1 "Grenze", Georgia, serif; color: var(--tinte); background: #f3dcb2; border: 0; border-radius: 12px; box-shadow: 0 4px 0 #a8743c, 0 6px 10px #0005; transition: transform .08s, box-shadow .08s; }
 .knopf.haupt { background: var(--rot); color: #fffaf0; box-shadow: 0 4px 0 var(--rot-tief), 0 6px 10px #0005; }
 .knopf.warnung { background: var(--gold); box-shadow: 0 4px 0 #a8690c, 0 6px 10px #0005; animation: pochen .7s infinite alternate; }
 .knopf:active { transform: translateY(3px); box-shadow: 0 1px 0 #0006; }
-@keyframes pochen { to { background: #ffd676; } }
+@keyframes pochen { to { transform: scale(1.04); } }
 
 .kopf { display: flex; align-items: center; gap: 4px; margin-bottom: .6rem; }
 .kopf h1 { font-size: 1.75rem; }
@@ -48,8 +46,10 @@ button { font: inherit; color: inherit; }
 .titelbild { position: relative; margin: calc(-10px - env(safe-area-inset-top)) -16px 0; aspect-ratio: 520 / 320; max-height: 46vh; }
 .stube { position: absolute; inset: 0; width: 100%; height: 100%; }
 .kreide { font: 700 34px "Grenze", Georgia, serif; fill: var(--kreide); text-anchor: middle; } .kreide.klein { font-size: 13px; }
-.blasen circle { animation: steigen 2.6s infinite linear; } .blasen circle:nth-child(2) { animation-delay: -1s; } .blasen circle:nth-child(3) { animation-delay: -1.8s; }
-@keyframes steigen { from { transform: none; opacity: 0; } 15% { opacity: .9; } to { transform: translateY(-76px); opacity: .3; } }
+.blase { position: absolute; bottom: 0; left: 82%; width: 5px; height: 5px; margin-bottom: 8%; border-radius: 50%; background: #fff3c4; opacity: 0; animation: steigen 2.6s infinite linear; }
+.blase:nth-of-type(2) { left: 84.6%; animation-delay: -1s; } .blase:nth-of-type(3) { left: 87%; animation-delay: -1.8s; }
+@keyframes steigen { from { transform: none; opacity: 0; } 15% { opacity: .9; } to { transform: translateY(-13vw); opacity: .3; } }
+.hinweis { background: var(--creme); color: var(--tinte); border-radius: 14px; padding: 14px 16px 18px; margin-top: 18px; }
 .blatt { position: absolute; left: 9%; right: 22%; bottom: -6px; display: flex; justify-content: center; }
 .blatt span { width: clamp(54px, 23%, 88px); margin: 0 -12px; transform-origin: 50% 150%; rotate: var(--w); animation: auffaechern .7s cubic-bezier(.2, .9, .3, 1.15) backwards .15s; }
 .blatt span:nth-child(1) { --w: -20deg; } .blatt span:nth-child(2) { --w: -10deg; } .blatt span:nth-child(3) { --w: 0deg; } .blatt span:nth-child(4) { --w: 10deg; } .blatt span:nth-child(5) { --w: 20deg; }
@@ -127,13 +127,16 @@ body[data-ansicht="spiel"] main { padding: 0; height: 100%; }
 @keyframes aufpoppen { from { transform: scale(.9); opacity: 0; } }
 .knoepfe { display: flex; gap: 7px; min-height: 54px; }
 .knoepfe .knopf { flex: 1 1 auto; min-height: 48px; height: 48px; padding: 4px 3px; font-size: 1.05rem; }
-.hand { display: flex; justify-content: center; gap: 4px; min-height: 104px; padding-top: 4px; }
+.hand { display: flex; justify-content: center; gap: 4px; min-height: 110px; padding: 4px 3px 0; }
 .karte { position: relative; flex: 0 0 calc((100% - 16px) / 5); max-width: 98px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 8px; align-self: flex-start; }
 .karte .kartenbild { transition: transform .14s; }
 .hand.dran .karte:not(.gesperrt) .kartenbild { transform: translateY(-3px); }
 .hand.dran .karte:not(.gesperrt):active .kartenbild { transform: translateY(-14px) scale(1.04); }
 @media (hover: hover) { .hand.dran .karte:not(.gesperrt):hover .kartenbild { transform: translateY(-12px); } }
-.karte.gesperrt .kartenbild { filter: brightness(.55); }
+.karte.gesperrt::after { content: ""; position: absolute; inset: 0; border-radius: 8% / 5.1%; background: #1a0c0394; }
+.hand.dran .karte { touch-action: none; }
+.karte.gezogen { z-index: 10; } .karte.gezogen .kartenbild { transform: scale(1.12); box-shadow: 0 12px 22px #0008; } .hand.dran .karte.gezogen.bereit .kartenbild { transform: scale(1.2); box-shadow: 0 0 0 4px var(--gold), 0 14px 24px #0008; }
+.ring { position: absolute; inset: 0; border-radius: 8% / 5.1%; box-shadow: 0 0 0 4px var(--gold), 0 0 18px 4px #ffd676; }
 
 /* Effekte über der Seite */
 #effekte { position: fixed; inset: 0; pointer-events: none; z-index: 20; overflow: hidden; } #effekte > div { position: absolute; }
@@ -201,4 +204,4 @@ dialog .knopf { position: sticky; bottom: 0; }
   .mitte { min-height: 122px; } .meldung { min-height: 62px; padding-top: 6px; } .stich { min-height: 108px; } .stich > span { width: 58px; } .stich .von-ihm { top: calc(50% - 54px); margin-left: -56px; } .stich .von-mir { top: calc(50% - 38px); }
   .talon { width: 106px; } .talon p { font-size: .92rem; margin: 0; } .talon .rest { font-size: .82rem; } .stapel { height: 74px; } .offen, .pack { width: 45px; } .offen { left: 46px; } .pack { left: 12px; height: 70px; } .talon.zu .offen { left: 12px; }
 }
-@media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; transition: none !important; } }
+.still *, .still *::after { animation: none !important; transition: none !important; }

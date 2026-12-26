@@ -1,8 +1,8 @@
 /* Bewegung: Karten fliegen von ihrem alten an ihren neuen Platz. Weiß nichts von den Spielregeln.
    Karten tragen data-id, feste Orte (Talon, Stichhaufen …) tragen data-ort.
-   Wer am Gerät „Bewegung reduzieren“ eingestellt hat, bekommt keine Flüge. */
+   Bei „Animationen aus“ (App oder Gerät) gibt es keine Flüge. */
 const FX = (() => {
-  const ruhig = matchMedia('(prefers-reduced-motion: reduce)');
+  let still = false;
   const ebene = document.getElementById('effekte');
   const bremse = p => 1 - (1 - p) ** 2.6;
 
@@ -19,19 +19,22 @@ const FX = (() => {
     return orte.size ? orte : null;
   }
 
-  // Lässt el von einem gemerkten Ort hereinfliegen. decke: Bild, das bis zur Hälfte oben liegt (Karte dreht sich um).
-  function flug(el, von, { verzug = 0, dauer = 380, bogen = 26, decke = '' } = {}) {
-    if (ruhig.matches || !von) return;
-    const nach = lage(el), dx = von.x - nach.x, dy = von.y - nach.y, s = von.w / nach.w;
+  // Lässt el von einem gemerkten Ort hereinfliegen und satt aufsetzen. decke: Bild, das bis zur Hälfte oben liegt (Karte dreht sich um).
+  function flug(el, von, { nach = lage(el), verzug = 0, dauer = 430, bogen = 34, decke = '' } = {}) {
+    if (still || !von) return;
+    const dx = von.x - nach.x, dy = von.y - nach.y, s = von.w / nach.w;
     const weit = Math.hypot(dx, dy);
     if (weit < 2 && Math.abs(s - 1) < 0.02 && !decke) return;
-    const zeit = { duration: dauer, delay: verzug, fill: 'backwards' };
+    const zeit = { duration: weit < 30 && !decke ? 220 : dauer, delay: verzug, fill: 'backwards' };
     const hoch = weit < 30 ? 0 : bogen;
-    el.style.zIndex = 5;
-    const lauf = el.animate(Array.from({ length: 11 }, (_, i) => {
+    const bilder = Array.from({ length: 11 }, (_, i) => {
       const q = bremse(i / 10), welle = Math.sin(Math.PI * q);
-      return { translate: `${dx * (1 - q)}px ${dy * (1 - q) - hoch * welle}px`, scale: s + (1 - s) * q + (hoch ? 0.1 * welle : 0), rotate: `${von.dreh + (nach.dreh - von.dreh) * q}deg` };
-    }), zeit);
+      return { translate: `${dx * (1 - q)}px ${dy * (1 - q) - hoch * welle}px`, scale: s + (1 - s) * q + (hoch ? 0.16 * welle : 0), rotate: `${von.dreh + (nach.dreh - von.dreh) * q}deg`, offset: i / 10 * 0.86 };
+    });
+    if (hoch) bilder.push({ scale: 0.95, offset: 0.93 });
+    bilder.push({ translate: '0px 0px', scale: 1, rotate: `${nach.dreh}deg`, offset: 1 });
+    el.style.zIndex = 5;
+    const lauf = el.animate(bilder, zeit);
     lauf.onfinish = () => { el.style.zIndex = ''; };
     if (decke) umdrehen(el, decke, zeit);
   }
@@ -48,38 +51,54 @@ const FX = (() => {
 
   // Nach dem Neuzeichnen: jede Karte fliegt vom alten Platz her, neue kommen vom Talon oder aus der Hand des Gegners.
   function nachziehen(feld, vorher, { ruecken, zieht = 0, zuKarte = '' }) {
-    if (!vorher || ruhig.matches) return;
+    if (!vorher || still) return;
     const talon = vorher.get('ort-talon'), hand = vorher.get('ort-gegner');
-    feld.querySelectorAll('[data-id]').forEach((el, i) => {
-      const id = el.dataset.id, alt = vorher.get(id);
-      if (alt) return flug(el, alt);
-      if (id === 'zu') return flug(el, lage(el), { decke: zuKarte, dauer: 460 });
-      if (el.closest('.hand')) return flug(el, talon, { decke: ruecken, verzug: zieht === 0 ? 0 : 170 });
-      if (el.closest('.verdeckt')) return id[0] === 'k' ? flug(el, lage(el), { decke: ruecken, verzug: 60 * i }) : flug(el, talon, { verzug: zieht === 1 ? 0 : 170 });
-      return flug(el, hand, { decke: ruecken, dauer: 420 });
+    // Zuerst alles messen, dann erst bewegen: abwechselnd würde der Browser jedes Mal neu rechnen.
+    const alle = [...feld.querySelectorAll('[data-id]')].map(el => ({ el, id: el.dataset.id, nach: lage(el), ort: el.closest('.hand, .verdeckt')?.classList[0] }));
+    alle.forEach(({ el, id, nach, ort }, i) => {
+      const alt = vorher.get(id);
+      if (alt) return flug(el, alt, { nach });
+      if (id === 'zu') return flug(el, nach, { nach, decke: zuKarte, dauer: 520 });
+      if (ort === 'hand') return flug(el, talon, { nach, decke: ruecken, verzug: zieht === 0 ? 0 : 170 });
+      if (ort === 'verdeckt') return id[0] === 'k' ? flug(el, nach, { nach, decke: ruecken, verzug: 60 * i }) : flug(el, talon, { nach, verzug: zieht === 1 ? 0 : 170 });
+      return flug(el, hand, { nach, decke: ruecken, dauer: 480 });
     });
   }
 
   // Geben wie am Tisch: 3 und 3, Trumpf aufdecken, 2 und 2. Gibt die Dauer zurück.
   function geben(feld, vorhand, ruecken, beiKarte) {
-    if (ruhig.matches) return 0;
-    const von = lage(feld.querySelector('[data-ort=talon]')), takt = 95;
+    if (still) return 0;
+    const von = lage(feld.querySelector('[data-ort=talon]')), takt = 105;
     const meine = [...feld.querySelectorAll('.hand [data-id]')], seine = [...feld.querySelectorAll('.verdeckt [data-id]')];
     const [erst, dann] = vorhand === 0 ? [meine, seine] : [seine, meine];
     const folge = [...erst.slice(0, 3), ...dann.slice(0, 3), feld.querySelector('.offen'), ...erst.slice(3), ...dann.slice(3)];
+    const ziele = folge.map(lage);
     folge.forEach((el, i) => {
-      flug(el, von, { verzug: 120 + i * takt, dauer: 420, bogen: 40, decke: seine.includes(el) ? '' : ruecken });
+      flug(el, von, { nach: ziele[i], verzug: 120 + i * takt, dauer: 480, bogen: 60, decke: seine.includes(el) ? '' : ruecken });
       beiKarte(120 + i * takt);
     });
-    return 120 + folge.length * takt + 420;
+    return 120 + folge.length * takt + 480;
+  }
+
+  // Die stechende Karte hebt sich und leuchtet auf, bevor der Stich eingezogen wird.
+  function siegkarte(el) {
+    if (still || !el) return;
+    const ring = document.createElement('i');
+    ring.className = 'ring';
+    el.append(ring);
+    const zeit = { duration: 620, delay: 470, fill: 'both', easing: 'ease-out' };
+    el.style.zIndex = 4;
+    el.animate([{ scale: 1 }, { scale: 1.16, offset: 0.35 }, { scale: 1.08 }], { ...zeit, fill: 'forwards' });
+    ring.animate([{ opacity: 0 }, { opacity: 1, offset: 0.35 }, { opacity: 0.85 }], zeit);
   }
 
   // Der Stich wandert verdeckt auf den Haufen des Gewinners.
   function einsammeln(feld, wer, ruecken) {
-    if (ruhig.matches) return;
+    if (still) return;
     const ziel = lage(feld.querySelector(`[data-ort=haufen${wer}]`));
-    feld.querySelectorAll('.stich [data-id]').forEach((el, i) => {
-      const von = lage(el), zeit = { duration: 360, delay: i * 45, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' };
+    const karten = [...feld.querySelectorAll('.stich [data-id]')], lagen = karten.map(lage);
+    karten.forEach((el, i) => {
+      const von = lagen[i], zeit = { duration: 420, delay: i * 45, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' };
       el.animate([{ translate: '0 0' }, { translate: `${ziel.x - von.x}px ${ziel.y - von.y}px`, scale: ziel.w / von.w, rotate: `${ziel.dreh + 180}deg` }], zeit);
       const d = document.createElement('i');
       d.className = 'decke';
@@ -118,12 +137,12 @@ const FX = (() => {
   }
   function stempel(text, art, feld) {
     const o = lage(feld.querySelector('.mitte'));
-    fluechtig('stempel ' + art, o.x, o.y, text, ruhig.matches ? [{ opacity: 1 }, { opacity: 1 }]
+    fluechtig('stempel ' + art, o.x, o.y, text, still ? [{ opacity: 1 }, { opacity: 1 }]
       : [{ opacity: 0, transform: MITTE + ' rotate(-8deg) scale(2.6)' }, { opacity: 1, transform: MITTE + ' rotate(-8deg) scale(.94)', offset: 0.13 }, { opacity: 1, transform: MITTE + ' rotate(-8deg)', offset: 0.18 }, { opacity: 1, transform: MITTE + ' rotate(-8deg)' }], { duration: 1500 });
   }
   // Farbzeichen regnen herunter, wenn du gewinnst.
   function regen(zeichen, anzahl) {
-    if (ruhig.matches) return;
+    if (still) return;
     for (let i = 0; i < anzahl; i++) {
       const seite = (Math.random() - 0.5) * 140, dreh = (Math.random() - 0.5) * 900;
       fluechtig('flocke', Math.random() * innerWidth, -40, zeichen[i % zeichen.length], [{ transform: 'none' }, { transform: `translate(${seite}px,${innerHeight + 90}px) rotate(${dreh}deg)` }],
@@ -131,7 +150,7 @@ const FX = (() => {
     }
   }
   function funken(el) {
-    if (ruhig.matches || !el) return;
+    if (still || !el) return;
     const o = lage(el);
     for (let i = 0; i < 18; i++) {
       const w = Math.random() * 2 * Math.PI, weit = 50 + Math.random() * 90, x = Math.cos(w) * weit, y = Math.sin(w) * weit * 0.8;
@@ -139,10 +158,10 @@ const FX = (() => {
     }
   }
   function ruck(el, weit = 6) {
-    if (ruhig.matches || !el) return;
+    if (still || !el) return;
     el.animate([0, -1, 0.8, -0.5, 0.3, 0].map(f => ({ translate: `${f * weit}px 0` })), { duration: 340, easing: 'ease-out' });
   }
   const leeren = () => { ebene.innerHTML = ''; };
 
-  return { lage, merken, nachziehen, geben, einsammeln, ansage, spruch, schweb, stempel, regen, funken, ruck, leeren, ruhig };
+  return { setzStill: x => { still = x; }, lage, merken, flug, siegkarte, nachziehen, geben, einsammeln, ansage, spruch, schweb, stempel, regen, funken, ruck, leeren };
 })();

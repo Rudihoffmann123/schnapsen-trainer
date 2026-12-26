@@ -11,7 +11,7 @@ const Bilder = (() => {
   function miene(art) {
     const brauen = { ruhig: 'M33 42Q38 39 43 42M57 42Q62 39 67 42', froh: 'M33 40Q38 35 43 39M57 39Q62 35 67 40', grantig: 'M33 39L44 43M56 43L67 39' }[art];
     const mund = { ruhig: 'M43 65Q50 68 57 65', froh: 'M40 62Q50 75 60 62Z', grantig: 'M42 68Q50 62 58 68' }[art];
-    return `<g class="augen"><ellipse cx="38" cy="48" rx="3" ry="3.6" fill="${AUGE}"/><ellipse cx="62" cy="48" rx="3" ry="3.6" fill="${AUGE}"/><circle cx="37" cy="46.8" r="1" fill="#fff"/><circle cx="61" cy="46.8" r="1" fill="#fff"/></g>
+    return `<g><ellipse cx="38" cy="48" rx="3" ry="3.6" fill="${AUGE}"/><ellipse cx="62" cy="48" rx="3" ry="3.6" fill="${AUGE}"/><circle cx="37" cy="46.8" r="1" fill="#fff"/><circle cx="61" cy="46.8" r="1" fill="#fff"/></g>
       <path d="${brauen}" stroke="${AUGE}" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="${mund}" stroke="#8c2f22" stroke-width="2.6" fill="${art === 'froh' ? '#fff' : 'none'}" stroke-linecap="round" stroke-linejoin="round"/>`;
   }
   const kopf = '<path d="M42 70H58V84H42Z" fill="#d39a6c"/><path d="M27 46C27 26 73 26 73 46C73 64 62 77 50 77S27 64 27 46Z" fill="#f3c9a2"/><path d="M60 31C68 34 73 39 73 46C73 64 62 77 50 77C64 68 68 48 60 31Z" fill="#dba377"/><circle cx="33" cy="58" r="5" fill="#e98a6c" opacity=".5"/><circle cx="66" cy="58" r="5" fill="#cf6d4e" opacity=".5"/><path d="M50 49L47 58Q50 60 53 58.4" stroke="#b1714a" stroke-width="2" fill="none" stroke-linecap="round"/>';
@@ -53,7 +53,6 @@ const Bilder = (() => {
       <path d="M0 226H520V320H0Z" fill="url(#platte)"/><path d="M0 226H520V233H0Z" fill="#dba063"/><path d="M0 262Q140 256 260 263T520 259M0 296Q180 288 330 297T520 291" stroke="#70401d" stroke-width="2" fill="none" opacity=".6"/>
       <ellipse cx="446" cy="286" rx="52" ry="9" fill="#5f3416" opacity=".6"/>
       <path d="M466 196H484C500 196 500 252 484 254H466V244H480C487 242 487 208 480 206H466Z" fill="#e8f0ee" opacity=".85"/><path d="M404 182H470L466 284Q437 291 408 284Z" fill="url(#bier)"/><path d="M414 190L416 278M430 190V281M446 190V281M460 190L458 278" stroke="#fff3c4" stroke-width="3" opacity=".45"/>
-      <g class="blasen" fill="#fff3c4"><circle cx="423" cy="272" r="2.4"/><circle cx="438" cy="276" r="1.9"/><circle cx="453" cy="270" r="2.4"/></g>
       <path d="M398 186C392 172 406 164 414 169C418 158 434 158 440 166C450 158 464 162 464 171C476 170 480 182 472 188C470 196 460 192 456 190C452 202 444 200 442 191C430 197 408 197 398 186Z" fill="#fffaf0"/><path d="M464 171C476 170 480 182 472 188C470 196 460 192 456 190C452 202 444 200 442 191C456 188 466 182 464 171Z" fill="#e6dcc4"/>
     </svg>`;
   }

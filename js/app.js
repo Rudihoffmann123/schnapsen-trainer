@@ -2,7 +2,7 @@
 const App = (() => {
   const SCHLUESSEL = 'schnapsen-trainer';
   const VORGABE = {
-    einst: { blatt: 'deutsch', gegner: 'mittel', augen: 'zeigen', coach: 'an', ton: 'an' },
+    einst: { blatt: 'deutsch', gegner: 'mittel', augen: 'zeigen', coach: 'an', ton: 'an', bewegung: 'handy' },
     stat: { spiele: 0, siege: 0, bummerl: [0, 0], zuege: 0, gute: 0, uebung: {} },
     partie: null,
   };
@@ -48,6 +48,19 @@ const App = (() => {
 
   const ton = (name, optionen) => { if (daten.einst.ton === 'an') TON.spiel(name, optionen); };
 
+  const ruetteln = muster => {
+    if (daten.einst.ton !== 'an' || !navigator.userActivation?.hasBeenActive) return;
+    try { navigator.vibrate?.(muster); } catch { /* Gerät kann nicht vibrieren */ }
+  };
+
+  // Manche Handys melden „keine Animationen“ (Bedienhilfen, Stromsparen). Die eigene Einstellung geht vor.
+  const handyWillRuhe = matchMedia('(prefers-reduced-motion: reduce)');
+  const still = () => daten.einst.bewegung === 'aus' || (daten.einst.bewegung !== 'an' && handyWillRuhe.matches);
+  const bewegungSetzen = () => {
+    document.body.classList.toggle('still', still());
+    FX.setzStill(still());
+  };
+
   const kopf = titel => `<header class="kopf"><a class="zurueck" href="#start" aria-label="Zurück zur Startseite">‹</a><h1>${titel}</h1></header>`;
 
   function quote(id) {
@@ -64,12 +77,13 @@ const App = (() => {
       : (/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone
         ? '<p class="leise">Aufs Handy legen: in Safari auf „Teilen“ tippen, dann „Zum Home-Bildschirm“.</p>' : '');
     inhalt.innerHTML = `
-      <div class="titelbild">${Bilder.stube(p ? p.stand : [7, 7])}<div class="blatt" aria-hidden="true">${[4, 17, 6, 13, 10].map(k => `<span>${K.bild(k)}</span>`).join('')}</div></div>
+      <div class="titelbild">${Bilder.stube(p ? p.stand : [7, 7])}<div class="blatt" aria-hidden="true">${[4, 17, 6, 13, 10].map(k => `<span>${K.bild(k)}</span>`).join('')}</div><i class="blase"></i><i class="blase"></i><i class="blase"></i></div>
       <h1 class="marke">Schnapsen</h1>
       <a class="knopf haupt" href="#spiel">${p ? 'Weiterspielen' : 'Spielen'}</a>
       <p class="unterzeile">${p ? `Es steht ${p.stand[0]} : ${p.stand[1]}.` : `Ein Bummerl gegen ${{ leicht: 'den Lehrbuben', mittel: 'den Stammgast', stark: 'die Wirtin' }[daten.einst.gegner]}.`}
         ${s.spiele ? `${s.siege} von ${s.spiele} Spielen gewonnen, Bummerl ${s.bummerl[0]} : ${s.bummerl[1]}.` : ''}
         ${s.zuege ? `${Math.round(100 * s.gute / s.zuege)} % gute Züge.` : ''}</p>
+      ${still() && daten.einst.bewegung === 'handy' ? '<div class="hinweis"><p>Dein Handy hat Animationen abgeschaltet, darum bewegt sich hier nichts.</p><button class="knopf" id="bewegen">Animationen zeigen</button></div>' : ''}
       <h2>Üben</h2>
       <nav class="liste">
         ${zeile('zaehlen', 'Augen mitzählen', quote('zaehlen'), [K.bild(3), K.bild(9)])}
@@ -81,6 +95,8 @@ const App = (() => {
         ${zeile('regeln', 'Regeln und Tipps', 'zum Nachlesen')}
         ${zeile('einstellungen', 'Einstellungen', 'Karten, Gegner, Coach, Ton')}
       </nav>${handy}`;
+    const bewegen = document.getElementById('bewegen');
+    if (bewegen) bewegen.onclick = () => { daten.einst.bewegung = 'an'; speichern(); bewegungSetzen(); zeigen(); };
     const knopf = document.getElementById('installieren');
     if (knopf) knopf.onclick = async () => { installieren.prompt(); await installieren.userChoice; installieren = null; zeigen(); };
   }
@@ -92,16 +108,18 @@ const App = (() => {
       ['augen', 'Augen', [['zeigen', 'Anzeigen'], ['selbst', 'Selber zählen']],
         'Bei „Selber zählen“ siehst du keine Augen und musst selbst ausmelden. Wer falsch ausmeldet, verliert.'],
       ['coach', 'Coach', [['an', 'Sagt was'], ['aus', 'Ist still']], 'Der Coach sagt dir nach jeder Karte, ob es eine bessere gegeben hätte.'],
-      ['ton', 'Ton', [['an', 'An'], ['aus', 'Aus']], ''],
+      ['bewegung', 'Animationen', [['an', 'An'], ['aus', 'Aus']], ''],
+      ['ton', 'Ton und Vibrieren', [['an', 'An'], ['aus', 'Aus']], ''],
     ];
     inhalt.innerHTML = kopf('Einstellungen') + FELDER.map(([id, titel, werte, text]) => `
       <fieldset class="wahl"><legend>${titel}</legend><div>
-        ${werte.map(([w, t]) => `<label><input type="radio" name="${id}" value="${w}" ${daten.einst[id] === w ? 'checked' : ''}><span>${t}</span></label>`).join('')}
+        ${werte.map(([w, t]) => `<label><input type="radio" name="${id}" value="${w}" ${(id === 'bewegung' ? (still() ? 'aus' : 'an') : daten.einst[id]) === w ? 'checked' : ''}><span>${t}</span></label>`).join('')}
       </div>${text ? `<p class="leise">${text}</p>` : ''}</fieldset>`).join('');
     inhalt.onchange = e => {
       if (!(e.target.name in daten.einst)) return;
       daten.einst[e.target.name] = e.target.value;
-      K.waehle(daten.einst.blatt);
+      if (e.target.name === 'blatt') { K.waehle(daten.einst.blatt); K.vorzeichnen(); }
+      bewegungSetzen();
       speichern();
       ton('klick');
     };
@@ -164,13 +182,16 @@ const App = (() => {
     installieren = e;
     if (document.body.dataset.ansicht === 'start') zeigen();
   });
+  handyWillRuhe.addEventListener?.('change', bewegungSetzen);
   window.addEventListener('hashchange', zeigen);
   window.addEventListener('DOMContentLoaded', () => {
     K.waehle(daten.einst.blatt);
+    bewegungSetzen();
     zeigen();
+    setTimeout(K.vorzeichnen, 200);
     // Auf der Artifact-Seite sind Service Worker gesperrt, dort läuft der Trainer nur online.
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
   });
 
-  return { daten, speichern, ton, kopf, dialogAuf, dialogZu, ergebnisMerken };
+  return { daten, speichern, ton, ruetteln, kopf, dialogAuf, dialogZu, ergebnisMerken };
 })();

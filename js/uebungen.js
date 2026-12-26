@@ -104,9 +104,9 @@ const Uebungen = (() => {
   /* ---- Zudrehen oder nicht? ---- */
   function zudrehen(feld) {
     rahmen(feld, 'Zudrehen oder nicht?', '<p class="leise">Aufgabe wird gesucht …</p>');
-    setTimeout(() => {
-      if (!feld.querySelector('.uebung') || location.hash !== '#zudrehen') return;
-      const a = D.aufgabeZudrehen(), z = a.z;
+    Denken.fragen('aufgabeZudrehen').then(a => {
+      if (location.hash !== '#zudrehen') return;
+      const z = a.z;
       const stiche = n => (n === 0 ? 'keinen Stich' : n === 1 ? '1 Stich' : `${n} Stiche`);
       const warte = p => (z.warte[p] ? ` und ${z.warte[p]} angesagt` : '');
       rahmen(feld, 'Zudrehen oder nicht?', `<p>Du spielst aus. Du hast <b>${z.augen[0]} Augen</b> (${stiche(z.stiche[0])}${warte(0)}), der Gegner <b>${z.augen[1]}</b> (${stiche(z.stiche[1])}${warte(1)}).</p>
@@ -117,7 +117,7 @@ const Uebungen = (() => {
       feld.querySelectorAll('[data-zu]').forEach(b => {
         b.onclick = () => aufloesen(feld, 'zudrehen', !!b.dataset.zu === a.richtig, zudrehenText(a), () => zudrehen(feld));
       });
-    }, 30);
+    });
   }
 
   function zudrehenText(a) {

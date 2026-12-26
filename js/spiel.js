@@ -1,12 +1,15 @@
 /* Der Spieltisch: Ablauf eines Bummerls gegen den Computer. Spieler 0 bist du, 1 ist der Computer. */
 const Spiel = (() => {
   const { daten, speichern } = App;
-  const PAUSE = { gegner: 800, stich: 1250, einsammeln: 400, ansage: 1300, zeigen: 1000 };
+  const PAUSE = { gegner: 800, stich: 1250, einsammeln: 480, ansage: 1300, zeigen: 1000 };
   let S = null;            // laufende Partie, wird in daten.partie gespeichert
   let feld = null;         // DOM-Element der Ansicht
   let uhr = 0;             // laufender Zeitgeber
   let gelegt = -1;         // zweite Karte des Stichs, solange er noch am Tisch liegt
-  let analyse = null;      // Bewertung aller Züge für deinen aktuellen Stand
+  let analyse = null;      // Versprechen auf die Bewertung aller Züge für deinen aktuellen Stand
+  let lauf = 0;            // zählt hoch, sobald alte Hintergrund-Ergebnisse nicht mehr gelten
+  let griff = null;        // Karte, die gerade mit dem Finger gezogen wird
+  let zuletztGezogen = 0;
   let zudrehenFragen = false;
   let zuKarte = '';        // Bild der Trumpfkarte, die beim Zudrehen umgedreht wird
   let zugedreht = false;   // du hast vor dieser Karte zugedreht
@@ -33,14 +36,21 @@ const Spiel = (() => {
     analyse = null;
     zudrehenFragen = zugedreht = false;
     ansagePause = !S.ende && S.z.tisch >= 0 && S.z.am === 0 && S.z.ansage > 0 && selbstZaehlen();
+    lauf++;
     feld.onclick = klick;
+    feld.onpointerdown = greifen;
+    feld.onpointermove = ziehen;
+    feld.onpointerup = loslassen;
+    feld.onpointercancel = loslassen;
     document.getElementById('dialog').onclick = dialogKlick;
     weiter();
   }
 
   function anhalten() {
     clearTimeout(uhr);
-    if (feld) feld.onclick = null;
+    lauf++;
+    if (feld) feld.onclick = feld.onpointerdown = feld.onpointermove = feld.onpointerup = feld.onpointercancel = null;
+    griff = null;
     feld = null;
   }
 
@@ -56,20 +66,24 @@ const Spiel = (() => {
     speichern();
     malen();
     if (ansagePause) return;
-    if (p === 1) spaeter(gegnerZieht, PAUSE.gegner + verzug);
-    else spaeter(rechnen, 450 + verzug);
+    // Gerechnet wird im Hintergrund, während die Karten noch fliegen.
+    if (p === 1) {
+      const zug = Denken.fragen('gegnerZug', R.kopie(z), daten.einst.gegner, { ms: 250, welten: 250 }), dieser = ++lauf;
+      spaeter(async () => {
+        const antwort = await zug;
+        if (dieser === lauf) gegnerZieht(antwort);
+      }, PAUSE.gegner + verzug);
+    } else rechnen();
     verzug = 0;
   }
 
   function rechnen() {
-    if (!analyse) analyse = D.bewerten(S.z, 0, { ms: 250, welten: 250 });
-    return analyse;
+    return analyse ||= Denken.fragen('bewerten', R.kopie(S.z), 0, { ms: 250, welten: 250 });
   }
 
   // Der Computer tauscht, dreht zu und spielt, jedes für sich sichtbar.
-  function gegnerZieht() {
+  function gegnerZieht(zug) {
     const z = S.z;
-    const zug = D.gegnerZug(z, daten.einst.gegner, { ms: 250, welten: 250 });
     const schritte = [];
     S.meldung = '';
     if (zug.tauschen) schritte.push(() => {
@@ -99,6 +113,7 @@ const Spiel = (() => {
   function legen(k) {
     const z = S.z, p = R.dran(z);
     App.ton('karte', { links: p ? 0.2 : -0.2 });
+    if (p === 0) App.ruetteln(14);
     if (z.tisch < 0) {
       R.zug(z, k);
       const partner = z.ansage ? k + (R.rang(k) === 1 ? 1 : -1) : -1;
@@ -118,6 +133,7 @@ const Spiel = (() => {
     S.meldung = (gewinner === 0 ? 'Dein Stich' : 'Stich für den Gegner') + (selbstZaehlen() ? '.' : `, ${augen} Augen.`);
     gelegt = k;
     malen();
+    FX.siegkarte(feld?.querySelector(gewinner === 0 ? '.von-mir' : '.von-ihm'));
     spaeter(() => {
       FX.einsammeln(feld, gewinner, K.ruecken());
       App.ton('abraeumen');
@@ -134,6 +150,7 @@ const Spiel = (() => {
     if (!feld) return;
     FX.ansage(feld, [K.bild(k), K.bild(partner)], wert);
     App.ton('richtig', { stufe: wert === 40 ? 6 : 2 });
+    App.ruetteln(wert === 40 ? [30, 60, 60] : 30);
     if (p === 1) sagt(wert);
   }
 
@@ -160,14 +177,21 @@ const Spiel = (() => {
   }
 
   // Nach dem Zudrehen wird mit den Zügen vor dem Zudrehen verglichen, sonst bliebe zu frühes Zudrehen unbemerkt.
-  function urteilen(k) {
-    const vorher = zugedreht || S.z;
-    const u = Coach.urteil(vorher, rechnen(), { k, zu: !!zugedreht });
+  // Das Urteil kommt nach, sobald es ausgerechnet ist. Die Karte fliegt sofort.
+  async function urteilen(k) {
+    const partie = S, vorher = zugedreht || R.kopie(S.z), zu = !!zugedreht;
+    const versprechen = rechnen();
+    S.urteil = null;
+    const u = Coach.urteil(vorher, await versprechen, { k, zu });
     daten.stat.zuege++;
     if (u.art === 'gut') daten.stat.gute++;
-    else S.fehler.push({ k, text: u.text });
+    else partie.fehler.push({ k, text: u.text });
+    if (partie !== S) return;
     S.urteil = daten.einst.coach === 'an' ? u : null;
+    const platz = feld?.querySelector('.meldung');
+    if (platz && S.urteil) platz.innerHTML = platz.querySelector('p').outerHTML + urteilHtml();
   }
+  const urteilHtml = () => (S.urteil ? `<p class="urteil ${S.urteil.art}">${S.urteil.kurz || S.urteil.text}</p>` : '');
 
   function beenden(ergebnis) {
     const { sieger, punkte } = ergebnis;
@@ -190,7 +214,8 @@ const Spiel = (() => {
     if (!feld) return;
     FX.stempel(ich ? (bummerl ? 'Bummerl!' : 'Gewonnen') : 'Verloren', ich ? 'sieg' : 'pech', feld);
     App.ton(ich ? (bummerl ? 'level' : 'gewinn') : 'verloren');
-    if (ich) FX.regen(K.alleZeichen(), bummerl ? 60 : 28);
+    if (ich) FX.regen(K.alleZeichen(), bummerl ? 44 : 24);
+    App.ruetteln(ich ? [40, 60, 40, 60, 90] : 120);
     sagt(ich ? 'pech' : 'sieg');
   }
 
@@ -207,18 +232,57 @@ const Spiel = (() => {
   function klick(e) {
     const ziel = e.target.closest('[data-karte],[data-tun]');
     if (!ziel) return;
-    if (ziel.dataset.karte) return spielen(+ziel.dataset.karte);
+    if (ziel.dataset.karte) return performance.now() - zuletztGezogen > 120 && spielen(+ziel.dataset.karte);
     TUN[ziel.dataset.tun]();
   }
+  // Karte mit dem Finger nehmen und hinaufziehen. Kurz antippen geht weiterhin.
+  function greifen(e) {
+    const el = e.target.closest('.hand.dran .karte');
+    if (el && !griff && e.isPrimary && e.button === 0) griff = { el, x: e.clientX, y: e.clientY, weit: false };
+  }
+  function ziehen(e) {
+    if (!griff || !e.isPrimary) return;
+    const dx = e.clientX - griff.x, dy = e.clientY - griff.y, { el } = griff;
+    if (!griff.weit && Math.hypot(dx, dy) < 9) return;
+    if (!griff.weit) {
+      griff.weit = true;
+      griff.dreh = FX.lage(el).dreh;
+      el.setPointerCapture(e.pointerId);
+      el.classList.add('gezogen');
+    }
+    griff.hoch = dy < -55;
+    el.style.translate = `${dx}px ${dy}px`;
+    el.style.rotate = `${griff.dreh + Math.max(-14, Math.min(14, dx / 9))}deg`;
+    el.classList.toggle('bereit', griff.hoch);
+  }
+  function loslassen(e) {
+    if (!griff || !e.isPrimary) return;
+    const { el, weit, hoch } = griff;
+    griff = null;
+    if (!weit) return;
+    zuletztGezogen = performance.now();
+    if (hoch && e.type === 'pointerup') return spielen(+el.dataset.karte);
+    const von = FX.lage(el);
+    el.classList.remove('gezogen', 'bereit');
+    el.style.translate = el.style.rotate = '';
+    el.style.rotate = el.dataset.dreh + 'deg';
+    FX.flug(el, von, { bogen: 0, dauer: 260 });
+  }
+
   function dialogKlick(e) {
     const ziel = e.target.closest('[data-tun]');
     if (ziel) TUN[ziel.dataset.tun]();
   }
 
   const TUN = {
-    tipp() { App.dialogAuf(Coach.tippHtml(S.z, zugedreht ? D.bewerten(S.z, 0, { ms: 250 }) : rechnen()) + '<button class="knopf haupt" data-tun="schliessen">Passt</button>'); },
+    async tipp() {
+      const stand = R.kopie(S.z), dieser = lauf;
+      const zuege = await (zugedreht ? Denken.fragen('bewerten', stand, 0, { ms: 250 }) : rechnen());
+      if (feld && dieser === lauf) App.dialogAuf(Coach.tippHtml(stand, zuege) + '<button class="knopf haupt" data-tun="schliessen">Passt</button>');
+    },
     schliessen() { App.dialogZu(); },
     tauschen() {
+      App.ruetteln(20);
       const karte = K.name(S.z.offen);
       R.tauschen(S.z);
       analyse = null;
@@ -239,6 +303,7 @@ const Spiel = (() => {
       zuKarte = K.bild(S.z.offen);
       R.zudrehen(S.z);
       App.ton('abraeumen');
+      App.ruetteln([25, 40, 45]);
       zudrehenFragen = false;
       S.meldung = 'Zugedreht. Spiel aus, du brauchst 66.';
       malen();
@@ -265,6 +330,7 @@ const Spiel = (() => {
     const legtDu = gelegt >= 0 && R.dran(z) === 0;
     const meine = z.hand[0] & ~(legtDu ? 1 << gelegt : 0);
     const vorher = FX.merken(feld);
+    griff = null;
     feld.innerHTML = `
       <div class="tisch">
         <header class="tafel"><a class="zurueck" href="#start" aria-label="Zurück zur Startseite">‹</a>${tafelHtml(2)}
@@ -273,17 +339,19 @@ const Spiel = (() => {
           <p><b>${gegner().name}</b>${standText(z, 1)}</p>${gegnerHand(z, legtDu)}${haufenHtml(z, 1)}</div>
         <div class="mitte">${talonHtml(z)}<div class="stich">${stichHtml(z)}</div></div>
         <div class="meldung" aria-live="polite"><p>${S.meldung || (dran ? (z.tisch < 0 ? 'Du spielst aus.' : 'Du gibst zu.') : '')}</p>
-          ${S.urteil ? `<p class="urteil ${S.urteil.art}">${S.urteil.kurz || S.urteil.text}</p>` : ''}</div>
+          ${urteilHtml()}</div>
         <div class="knoepfe">${knoepfeHtml(z, dran)}</div>
         <div class="platz ich"><p><b>Du</b>${standText(z, 0)}</p>${haufenHtml(z, 0)}</div>
-        <div class="hand${dran ? ' dran' : ''}">${K.sortiert(meine, z.trumpf).map(k =>
-          `<button class="karte${dran && !((erlaubt >> k) & 1) ? ' gesperrt' : ''}" data-karte="${k}" data-id="k${k}">${K.bild(k)}</button>`).join('')}</div>
+        <div class="hand${dran ? ' dran' : ''}">${K.sortiert(meine, z.trumpf).map((k, i, alle) => handkarte(k, i - (alle.length - 1) / 2, dran && !((erlaubt >> k) & 1))).join('')}</div>
       </div>`;
     if (S.neu) {
       S.neu = false;
       verzug = FX.geben(feld, z.am, K.ruecken(), spaet => App.ton('karte', { spaeter: spaet }));
     } else FX.nachziehen(feld, vorher, { ruecken: K.ruecken(), zieht: z.am, zuKarte });
   }
+
+  // Die Hand liegt leicht gefächert: außen gedreht und etwas tiefer.
+  const handkarte = (k, seite, gesperrt) => `<button class="karte${gesperrt ? ' gesperrt' : ''}" data-karte="${k}" data-id="k${k}" data-dreh="${seite * 2.4}" style="rotate:${seite * 2.4}deg;top:${seite * seite * 1.7}px">${K.bild(k)}</button>`;
 
   // Kreidetafel: der alte Stand wird durchgestrichen, der neue daneben geschrieben.
   function tafelHtml(wieviele) {
